@@ -126,6 +126,15 @@ export function ImportForm({ accounts }: Props) {
             duplicate
             {state.skipped === 1 ? "" : "s"} skipped. Format: {state.formatLabel}.
           </p>
+          {state.inserted > 0 && (
+            <p className="mt-1 text-muted-foreground">
+              Categorized {state.categorized.byRule} by your rules
+              {state.categorized.byAI > 0 && `, ${state.categorized.byAI} by AI`}
+              {state.categorized.uncategorized > 0 &&
+                `; ${state.categorized.uncategorized} need a category (see Transactions)`}
+              .
+            </p>
+          )}
           {state.errors.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-destructive">
               {state.errors.map((e) => (

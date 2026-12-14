@@ -14,6 +14,7 @@ import {
   prepareImport,
 } from "@/lib/import";
 import { importTransactions } from "@/lib/import/import-transactions";
+import { type CategorizeSummary, categorizeBatch } from "@/lib/categorize/categorize-batch";
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
@@ -28,6 +29,7 @@ export type ImportState =
       inserted: number;
       skipped: number;
       errors: { rowNumber: number; error: string }[];
+      categorized: CategorizeSummary;
     };
 
 const importSchema = z.object({
@@ -120,6 +122,9 @@ export async function importCsvAction(
     rowCount: prepared.rowCount,
   });
 
+  // Categorize the new rows: rules first, then AI (if OPENAI_API_KEY is set).
+  const categorized = await categorizeBatch(userId, result.insertedIds);
+
   // Remember this layout so the next upload for this account just works.
   await db.financialAccount.update({ where: { id: accountId }, data: { columnMapping: mapping } });
 
@@ -131,6 +136,7 @@ export async function importCsvAction(
     inserted: result.inserted,
     skipped: result.skipped,
     errors: prepared.errors.slice(0, 20),
+    categorized,
   };
 }
 

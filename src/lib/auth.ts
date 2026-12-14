@@ -1,6 +1,7 @@
 import "server-only";
 import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import Credentials from "next-auth/providers/credentials";
@@ -58,20 +59,13 @@ export const getCurrentUser = cache(async () => {
   });
 });
 
-/** Thrown by requireUser() when nobody is signed in. */
-export class UnauthorizedError extends Error {
-  constructor() {
-    super("You must be signed in.");
-    this.name = "UnauthorizedError";
-  }
-}
-
 /**
- * Returns the signed-in user's id, or throws UnauthorizedError.
- * Call this at the top of every server action and data loader.
+ * Returns the signed-in user's id. If there's no valid user, it redirects to
+ * /session-expired (which clears any stale cookie and shows sign-in) instead of
+ * returning. Call this at the top of every server action and data loader.
  */
 export async function requireUser(): Promise<string> {
   const user = await getCurrentUser();
-  if (!user) throw new UnauthorizedError();
+  if (!user) redirect("/session-expired");
   return user.id;
 }
