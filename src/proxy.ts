@@ -11,7 +11,11 @@ const { auth } = NextAuth(authConfig);
 
 const PUBLIC_PATHS = ["/sign-in", "/sign-up"];
 
+// Reachable whether or not you're signed in: clears a stale session cookie.
+const SESSION_EXPIRED_PATH = "/session-expired";
+
 export default auth((req) => {
+  if (req.nextUrl.pathname === SESSION_EXPIRED_PATH) return NextResponse.next();
   const signedIn = Boolean(req.auth?.user);
   const isPublic = PUBLIC_PATHS.includes(req.nextUrl.pathname);
 

@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/", destination: "/dashboard", permanent: false }];
   },
   cacheComponents: true,
+  experimental: {
+    // Bank CSV uploads go through a Server Action; allow files up to 4 MB (default is 1 MB).
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

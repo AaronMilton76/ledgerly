@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { signOutAction } from "@/server/actions/auth";
 
 /**
@@ -37,17 +37,19 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 /** Renders the page only for signed-in users; everyone else goes to /sign-in. */
 async function RequireSession({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/sign-in");
+  const user = await getCurrentUser();
+  // No user: either signed out, or the cookie belongs to a deleted account.
+  // /session-expired clears any stale cookie, then sends them to sign-in.
+  if (!user) redirect("/session-expired");
   return children;
 }
 
 async function UserMenu() {
-  const session = await getSession();
-  if (!session?.user) return null;
+  const user = await getCurrentUser();
+  if (!user) return null;
   return (
     <div className="flex items-center justify-between gap-2 px-2 md:flex-col md:items-start">
-      <span className="truncate text-sm text-muted-foreground">{session.user.email}</span>
+      <span className="truncate text-sm text-muted-foreground">{user.email}</span>
       <form action={signOutAction}>
         <Button type="submit" variant="ghost" size="sm">
           <LogOut className="size-4" aria-hidden />

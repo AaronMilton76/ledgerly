@@ -2,6 +2,7 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
 import { connection } from "next/server";
+import { cache } from "react";
 import Credentials from "next-auth/providers/credentials";
 import { authConfig } from "@/lib/auth.config";
 import { signInSchema } from "@/lib/auth-schemas";
@@ -42,6 +43,21 @@ export async function getSession() {
   return auth();
 }
 
+/**
+ * The signed-in user, or null. Unlike the bare session, this confirms the user
+ * still exists: a session cookie stays valid after its user is deleted, so we
+ * must not trust it alone. `cache` makes this run at most once per request.
+ */
+export const getCurrentUser = cache(async () => {
+  const session = await getSession();
+  const userId = session?.user?.id;
+  if (!userId) return null;
+  return db.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, name: true },
+  });
+});
+
 /** Thrown by requireUser() when nobody is signed in. */
 export class UnauthorizedError extends Error {
   constructor() {
@@ -55,8 +71,7 @@ export class UnauthorizedError extends Error {
  * Call this at the top of every server action and data loader.
  */
 export async function requireUser(): Promise<string> {
-  const session = await getSession();
-  const userId = session?.user?.id;
-  if (!userId) throw new UnauthorizedError();
-  return userId;
+  const user = await getCurrentUser();
+  if (!user) throw new UnauthorizedError();
+  return user.id;
 }
