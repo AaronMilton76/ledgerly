@@ -132,3 +132,27 @@
     @apply font-sans;
   }
 }
+
+/*
+ * Chart colours (validated with the dataviz palette checker). Charts use one accent
+ * hue for magnitude, a grey for de-emphasised context, and reserved status colours
+ * that always come with an icon + label. Dark mode gets its own validated steps.
+ */
+:root {
+  --viz-accent: #257de0;
+  --viz-muted: #8f8f8f;
+  --viz-track: #cce3fd;
+  --viz-grid: #e7e7e7;
+  --viz-text-secondary: #666666;
+  --viz-good: #0aac23;
+  --viz-warning: #fbb315;
+  --viz-critical: #dc3c3d;
+}
+
+.dark {
+  --viz-accent: #338ced;
+  --viz-muted: #6b6b6b;
+  --viz-track: #0e3d7e;
+  --viz-grid: #303030;
+  --viz-text-secondary: #9c9c9c;
+}

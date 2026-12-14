@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
+import { monthRange } from "@/lib/budgets/month";
 import { db } from "@/lib/db";
 
 export const PAGE_SIZE = 50;
@@ -21,12 +22,6 @@ export const transactionFiltersSchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
 });
 export type TransactionFilters = z.infer<typeof transactionFiltersSchema>;
-
-/** Converts "2026-11" to [Nov 1, Dec 1) in UTC. */
-export function monthRange(month: string): { gte: Date; lt: Date } {
-  const [y, m] = month.split("-").map(Number);
-  return { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) };
-}
 
 function whereFor(userId: string, f: TransactionFilters): Prisma.TransactionWhereInput {
   return {
