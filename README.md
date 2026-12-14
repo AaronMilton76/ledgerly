@@ -4,7 +4,9 @@ Budgeting for students. Import CSV exports from Canadian banks, let rules (and o
 
 ## Live demo
 
-_Not deployed yet._
+**https://ledgerly-wine-six.vercel.app**
+
+Sign in with the demo account (`demo@ledgerly.test` / `ledgerly-demo-123`), or create your own. Sample bank CSVs to import are in [`sample-data/`](sample-data/).
 
 ## Screenshots
 
