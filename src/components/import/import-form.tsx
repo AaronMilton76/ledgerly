@@ -44,11 +44,16 @@ export function ImportForm({ accounts }: Props) {
   const [bank, setBank] = useState("AUTO");
   const [file, setFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // The remembered choice can go stale (first account just added, or the chosen one deleted):
+  // fall back to the first account instead of showing an empty picker.
+  const selectedAccountId = accounts.some((a) => a.id === accountId)
+    ? accountId
+    : (accounts[0]?.id ?? "");
 
   function submit(extra?: { mapping: ColumnMapping }) {
     if (!file) return;
     const formData = new FormData();
-    formData.set("accountId", accountId);
+    formData.set("accountId", selectedAccountId);
     formData.set("file", file);
     formData.set("bank", extra ? "CUSTOM" : bank);
     if (extra) formData.set("mapping", JSON.stringify(extra.mapping));
@@ -77,7 +82,7 @@ export function ImportForm({ accounts }: Props) {
           <FormSelect
             id="import-account"
             options={accounts.map((a) => ({ value: a.id, label: a.name }))}
-            value={accountId}
+            value={selectedAccountId}
             onValueChange={setAccountId}
           />
         </div>
@@ -101,7 +106,7 @@ export function ImportForm({ accounts }: Props) {
           />
         </div>
         <div className="sm:col-span-3">
-          <Button type="submit" disabled={!file || !accountId || pending}>
+          <Button type="submit" disabled={!file || !selectedAccountId || pending}>
             <Upload className="size-4" aria-hidden />
             {pending ? "Importing…" : "Import transactions"}
           </Button>
