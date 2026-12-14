@@ -1,0 +1,206 @@
+// Ledgerly database schema.
+// All money is stored as integer cents (Int). Negative amounts = spending.
+// Every model that belongs to a user has `onDelete: Cascade`, so deleting a
+// user deletes all of their data.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Auth.js models ─────────────────────────────────────────────────────────
+// Shaped like the official Auth.js Prisma adapter models, so OAuth providers
+// can be added later. Sign-in currently uses email + password (passwordHash).
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts          Account[]
+  sessions          Session[]
+  financialAccounts FinancialAccount[]
+  importBatches     ImportBatch[]
+  transactions      Transaction[]
+  categories        Category[]
+  rules             Rule[]
+  budgets           Budget[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ─── Ledgerly models ────────────────────────────────────────────────────────
+
+enum FinancialAccountType {
+  CHEQUING
+  SAVINGS
+  CREDIT
+}
+
+/// A bank account or credit card the user imports statements for.
+model FinancialAccount {
+  id            String               @id @default(cuid())
+  userId        String
+  name          String
+  type          FinancialAccountType
+  institution   String
+  /// Remembers how this bank's CSV columns map to our fields (see lib/import).
+  columnMapping Json?
+  createdAt     DateTime             @default(now())
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  importBatches ImportBatch[]
+  transactions  Transaction[]
+
+  @@index([userId])
+}
+
+/// One CSV upload. Keeps counts so the user can see what happened.
+model ImportBatch {
+  id                 String   @id @default(cuid())
+  userId             String
+  financialAccountId String
+  fileName           String
+  rowCount           Int
+  insertedCount      Int
+  skippedCount       Int
+  createdAt          DateTime @default(now())
+
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  financialAccount FinancialAccount @relation(fields: [financialAccountId], references: [id], onDelete: Cascade)
+  transactions     Transaction[]
+
+  @@index([userId, createdAt])
+}
+
+enum CategorySource {
+  RULE
+  AI
+  MANUAL
+  NONE
+}
+
+model Transaction {
+  id                 String         @id @default(cuid())
+  userId             String
+  financialAccountId String
+  importBatchId      String?
+  date               DateTime       @db.Date
+  description        String
+  merchant           String
+  /// Integer cents. Negative = money out (spending), positive = money in.
+  amountCents        Int
+  /// Hash of (date, amount, description) used to skip duplicate rows.
+  fingerprint        String
+  categoryId         String?
+  categorySource     CategorySource @default(NONE)
+  aiConfidence       Float?
+  needsReview        Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  financialAccount FinancialAccount @relation(fields: [financialAccountId], references: [id], onDelete: Cascade)
+  importBatch      ImportBatch?     @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  category         Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@unique([financialAccountId, fingerprint])
+  @@index([userId, date])
+}
+
+model Category {
+  id     String @id @default(cuid())
+  userId String
+  name   String
+  /// Hex colour used in charts, e.g. "#22c55e".
+  color  String
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  rules        Rule[]
+  budgets      Budget[]
+
+  @@unique([userId, name])
+}
+
+enum RuleMatchType {
+  CONTAINS
+  STARTS_WITH
+  REGEX
+}
+
+/// "If a transaction's description matches `pattern`, put it in `categoryId`."
+/// Lower priority numbers are checked first.
+model Rule {
+  id         String        @id @default(cuid())
+  userId     String
+  matchType  RuleMatchType
+  pattern    String
+  categoryId String
+  priority   Int
+  createdAt  DateTime      @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([userId, priority])
+}
+
+/// A monthly spending limit for one category.
+model Budget {
+  id         String   @id @default(cuid())
+  userId     String
+  categoryId String
+  /// Always the first day of the month (UTC).
+  month      DateTime @db.Date
+  limitCents Int
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId, month])
+}
