@@ -10,7 +10,13 @@ Sign in with the demo account (`demo@ledgerly.test` / `ledgerly-demo-123`), or c
 
 ## Screenshots
 
-_Coming soon._
+![Dashboard: spending KPIs, spending by category, 6-month trend, budget progress and recent transactions](docs/screenshots/dashboard.png)
+
+| Transactions | Budgets |
+| --- | --- |
+| ![Transactions page with search, filters and inline categories](docs/screenshots/transactions.png) | ![Monthly budgets with on-track, close and over status](docs/screenshots/budgets.png) |
+
+_Screenshots use the made-up data in `sample-data/`._
 
 ## Features
 
@@ -131,4 +137,3 @@ The end-to-end tests need the database from `.env` and a one-time `npx playwrigh
 - Google / GitHub sign-in (the Auth.js tables are already in the schema).
 - Recurring-bill detection and budget rollover.
 - Dark mode toggle (the chart colours already have validated dark values).
-- Deploy to Vercel with a Neon production branch.
